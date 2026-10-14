@@ -1,0 +1,20 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# SvelteKit and pnpm
+frontend/node_modules/
+frontend/.svelte-kit/
+frontend/build/
+
+# Go
+backend/server
+backend/*.exe
+*.test
+coverage.out
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
