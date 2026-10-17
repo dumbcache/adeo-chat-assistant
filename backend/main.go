@@ -2,13 +2,17 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"strings"
+	"syscall"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -36,6 +40,14 @@ type statusRecorder struct {
 func (r *statusRecorder) WriteHeader(status int) {
 	r.status = status
 	r.ResponseWriter.WriteHeader(status)
+}
+
+type chatRequest struct {
+	Message string `json:"message"`
+}
+
+type chatResponse struct {
+	Reply string `json:"reply"`
 }
 
 func loggingMiddleware(next http.Handler) http.Handler {
@@ -91,15 +103,61 @@ func main() {
 			"status": "ok",
 		})
 	})
+	mux.HandleFunc("POST /api/chat", func(w http.ResponseWriter, r *http.Request) {
+		reqBody := chatRequest{}
+		resBody := chatResponse{}
+		if err := json.NewDecoder(r.Body).Decode(&reqBody); err != nil {
+			resBody.Reply = "please check the request"
+			writeJSON(w, http.StatusBadRequest, resBody)
+			return
+		}
+		if strings.TrimSpace(reqBody.Message) == "" {
+			resBody.Reply = "message should not be empty"
+			writeJSON(w, http.StatusBadRequest, resBody)
+			return
+		}
+		resBody.Reply = reqBody.Message
+		writeJSON(w, http.StatusOK, resBody)
+	})
 
 	server := &http.Server{
-		Addr:    ":" + port,
-		Handler: loggingMiddleware(mux),
+		Addr:              ":" + port,
+		Handler:           loggingMiddleware(mux),
+		ReadHeaderTimeout: 2 * time.Second,
+		ReadTimeout:       5 * time.Second,
+		WriteTimeout:      5 * time.Second,
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	log.Printf("ADEO chat assistant server is listening at port %v", port)
-	if err := server.ListenAndServe(); err != nil &&
-		!errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+
+	serverErrors := make(chan error, 1)
+	go func() {
+		serverErrors <- server.ListenAndServe()
+	}()
+
+	select {
+	case err := <-serverErrors:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Printf("HTTP server failed: %v", err)
+		}
+	case <-ctx.Done():
+		log.Println("Shutdown signal received")
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(
+		context.Background(),
+		10*time.Second,
+	)
+	defer cancel()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("Graceful shutdown failed: %v", err)
+
+		if err := server.Close(); err != nil {
+			log.Printf("Force close failed: %v", err)
+		}
 	}
 }
