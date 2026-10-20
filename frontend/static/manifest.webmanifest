@@ -1,0 +1,10 @@
+{
+  "name": "Adeo Chat Assistant",
+  "short_name": "Adeo Chat",
+  "description": "AI assistant for business workflows",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb"
+}
