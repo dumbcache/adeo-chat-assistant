@@ -1,0 +1,11 @@
+{
+    "choices": [
+        {
+            "message": {
+                "role": "assistant",
+                "content": "Person 12345 has 12 days of annual leave and 5 days of sick leave remaining."
+            },
+            "finish_reason": "stop"
+        }
+    ]
+}

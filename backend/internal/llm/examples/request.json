@@ -1,0 +1,66 @@
+{
+    "model": "gemini-flash",
+    "messages": [
+        {
+            "role": "system",
+            "content": "You are an assistant that helps managers with employee leave information."
+        },
+        {
+            "role": "user",
+            "content": "Check my leave balance for person 12345."
+        },
+        {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+                {
+                    "id": "call_abc123",
+                    "type": "function",
+                    "function": {
+                        "name": "oic-mcp___ADEO_LEAVE_MANAGEME_MCP__FETCH_A_PERSON_LEAVE_BALANC",
+                        "arguments": "{\"PersonNumber\":\"12345\"}"
+                    }
+                }
+            ]
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "call_abc123",
+            "content": "{\"AnnualLeave\":12,\"SickLeave\":5}"
+        },
+        {
+            "role": "assistant",
+            "content": "You have 12 days of annual leave and 5 days of sick leave remaining."
+        }
+    ],
+    "tools": [
+        {
+            "type": "function",
+            "function": {
+                "name": "oic-mcp___ADEO_LEAVE_MANAGEME_MCP__KNOW_YOUR_INFO",
+                "description": "Call this API to know who you are. For example your name, email etc.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {}
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "oic-mcp___ADEO_LEAVE_MANAGEME_MCP__FETCH_A_PERSON_LEAVE_BALANC",
+                "description": "Lists leave balances of a specific person.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "PersonNumber": {
+                            "type": "string",
+                            "description": "Person number whose data is to be listed"
+                        }
+                    },
+                    "required": ["PersonNumber"]
+                }
+            }
+        }
+    ]
+}

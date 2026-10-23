@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
 	"syscall"
 
-	"github.com/dumbcache/adeo-chat-assistant/internal/api"
 	"github.com/dumbcache/adeo-chat-assistant/internal/mcpclient"
 	"github.com/joho/godotenv"
 )
@@ -31,8 +31,13 @@ func main() {
 		log.Fatal(err)
 	}
 	defer router.Close()
-
-	if err := api.Run(ctx, router); err != nil {
-		log.Fatal(err)
+	tools := router.Tools()
+	for t, i := range tools {
+		fmt.Println("======")
+		fmt.Println(t, i)
 	}
+
+	// if err := api.Run(ctx, router); err != nil {
+	// 	log.Fatal(err)
+	// }
 }

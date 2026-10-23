@@ -36,7 +36,7 @@ func (s *MCPServer) ListTools(
 			Description: t.Description,
 			InputSchema: bytes,
 			Module:      s.Name,
-			Id:          s.Name + "_" + t.Name,
+			Id:          s.Name + "___" + t.Name,
 		})
 	}
 	return tools, nil

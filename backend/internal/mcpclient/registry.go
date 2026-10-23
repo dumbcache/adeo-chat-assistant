@@ -61,8 +61,8 @@ func (r *ToolRegistry) Register(
 }
 
 func (r *ToolRegistry) Get(
-	id string,
+	name string,
 ) (ToolInfo, bool) {
-	info, ok := r.Tools[id]
+	info, ok := r.Tools[name]
 	return info, ok
 }

@@ -1,0 +1,26 @@
+{
+    "id": "chatcmpl_xyz789",
+    "object": "chat.completion",
+    "created": 1792742400,
+    "model": "gemini-flash",
+    "choices": [
+        {
+            "index": 0,
+            "message": {
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [
+                    {
+                        "id": "call_def456",
+                        "type": "function",
+                        "function": {
+                            "name": "oic-mcp___ADEO_LEAVE_MANAGEME_MCP__FETCH_A_PERSON_LEAVE_BALANC",
+                            "arguments": "{\"PersonNumber\":\"12345\"}"
+                        }
+                    }
+                ]
+            },
+            "finish_reason": "tool_calls"
+        }
+    ]
+}

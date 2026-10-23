@@ -10,6 +10,10 @@ type Router struct {
 	mcp      *MCPManager
 }
 
+func (r *Router) Tools() map[string]ToolInfo {
+	return r.registry.Tools
+}
+
 func (r *Router) Close() error {
 	return r.mcp.Close()
 }
@@ -29,7 +33,10 @@ func (r *Router) Execute(
 	}
 	return info.Executor.Execute(
 		ctx,
-		call,
+		ToolCall{
+			Name: info.Definition.Name,
+			Args: call.Args,
+		},
 	)
 }
 
