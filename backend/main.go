@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/dumbcache/adeo-chat-assistant/internal/agent"
+	"github.com/dumbcache/adeo-chat-assistant/internal/api"
+	"github.com/dumbcache/adeo-chat-assistant/internal/llm"
 	"github.com/dumbcache/adeo-chat-assistant/internal/mcpclient"
 	"github.com/joho/godotenv"
 )
@@ -31,13 +33,21 @@ func main() {
 		log.Fatal(err)
 	}
 	defer router.Close()
-	tools := router.Tools()
-	for t, i := range tools {
-		fmt.Println("======")
-		fmt.Println(t, i)
-	}
 
-	// if err := api.Run(ctx, router); err != nil {
-	// 	log.Fatal(err)
-	// }
+	llmClient := llm.NewOpenAICompatibleClient(
+		os.Getenv("LITELLM_BASE_URL"),
+		os.Getenv("LITELLM_API_KEY"),
+	)
+
+	var llmClientInterface llm.LLM = llmClient
+
+	chatAgent := agent.NewAgent(
+		router,
+		llmClientInterface,
+		os.Getenv("LITELLM_MODEL"),
+	)
+
+	if err := api.Run(ctx, chatAgent); err != nil {
+		log.Fatal(err)
+	}
 }

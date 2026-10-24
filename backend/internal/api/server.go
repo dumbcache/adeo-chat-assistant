@@ -8,11 +8,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/dumbcache/adeo-chat-assistant/internal/agent"
 	"github.com/dumbcache/adeo-chat-assistant/internal/config"
-	"github.com/dumbcache/adeo-chat-assistant/internal/mcpclient"
 )
 
-func NewHandler(router *mcpclient.Router) http.Handler {
+func NewHandler(a *agent.Agent) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
@@ -22,13 +22,13 @@ func NewHandler(router *mcpclient.Router) http.Handler {
 	})
 
 	mux.HandleFunc("POST /api/chat", func(w http.ResponseWriter, r *http.Request) {
-		handleChat(w, r, router)
+		handleChat(w, r, a)
 	})
 
 	return loggingMiddleware(mux)
 }
 
-func Run(ctx context.Context, router *mcpclient.Router) error {
+func Run(ctx context.Context, agent *agent.Agent) error {
 
 	port, err := config.GetPort()
 	if err != nil {
@@ -38,10 +38,10 @@ func Run(ctx context.Context, router *mcpclient.Router) error {
 
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           NewHandler(router),
+		Handler:           NewHandler(agent),
 		ReadHeaderTimeout: 2 * time.Second,
-		ReadTimeout:       5 * time.Second,
-		WriteTimeout:      5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		// WriteTimeout:      0,
 	}
 
 	log.Printf("ADEO chat assistant server is listening at port %s", port)

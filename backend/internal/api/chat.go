@@ -2,10 +2,11 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 
-	"github.com/dumbcache/adeo-chat-assistant/internal/mcpclient"
+	"github.com/dumbcache/adeo-chat-assistant/internal/agent"
 )
 
 type chatRequest struct {
@@ -16,7 +17,7 @@ type chatResponse struct {
 	Reply string `json:"reply"`
 }
 
-func handleChat(w http.ResponseWriter, r *http.Request, router *mcpclient.Router) {
+func handleChat(w http.ResponseWriter, r *http.Request, a *agent.Agent) {
 	reqBody := chatRequest{}
 
 	if err := json.NewDecoder(r.Body).Decode(&reqBody); err != nil {
@@ -33,7 +34,17 @@ func handleChat(w http.ResponseWriter, r *http.Request, router *mcpclient.Router
 		return
 	}
 
+	reply, err := a.Chat(r.Context(), reqBody.Message)
+	log.Println(reply, err)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, chatResponse{
+			Reply: "failed to process the message",
+		})
+		return
+	}
+
 	writeJSON(w, http.StatusOK, chatResponse{
-		Reply: reqBody.Message,
+		Reply: reply,
 	})
+
 }
