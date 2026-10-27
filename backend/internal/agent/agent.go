@@ -45,7 +45,8 @@ Rules:
 4. If no available tool can handle the request, politely say you cannot help with it.
 5. Never invent tool results or claim a tool succeeded when it did not.
 6. If a required tool argument is missing, ask the user for that information.
-7. After receiving a tool result, respond using only information supported by that result.`,
+7. After receiving a tool result, respond using only information supported by that result.
+8. Return your final answer as a JSON object with exactly these fields: - "text": a string containing the user-friendly answer. - "data": an array of objects containing structured results relevant to the answer. Rules: - Always include both fields. - If there are no structured results, return an empty array for "data". - Do not wrap the JSON in Markdown code fences. - Ensure the output is valid JSON. Example: { "text": "There are no pending leave requests.", "data": [] }`,
 		},
 		{
 			Role:    llm.RoleUser,
