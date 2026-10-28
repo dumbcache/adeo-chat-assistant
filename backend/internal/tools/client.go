@@ -1,11 +1,10 @@
-package mcpclient
+package tools
 
 import (
 	"context"
 	"fmt"
 	"net/http"
 
-	"github.com/dumbcache/adeo-chat-assistant/internal/config"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -45,21 +44,7 @@ func Connect(ctx context.Context, name string,
 	}
 	session, err := client.Connect(ctx, transport, nil)
 	if err != nil {
-		return nil, fmt.Errorf("connect to MCP Server: %w", err)
+		return nil, fmt.Errorf("connect MCP Server: %w", err)
 	}
 	return &MCPServer{Name: name, Session: session}, nil
-}
-
-func ConnectOICMCP(ctx context.Context) (*MCPServer, error) {
-
-	accessToken, err := config.GetMCPAcceessToken()
-	if err != nil {
-		return nil, fmt.Errorf("connect to OIC MCP: %w", err)
-	}
-	endpoint, err := config.GetMCPURL()
-	if err != nil {
-		return nil, fmt.Errorf("connect to OIC MCP: %w", err)
-	}
-	return Connect(ctx, "oic-mcp", endpoint, accessToken)
-
 }

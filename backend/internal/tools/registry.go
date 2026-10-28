@@ -1,4 +1,4 @@
-package mcpclient
+package tools
 
 import (
 	"context"

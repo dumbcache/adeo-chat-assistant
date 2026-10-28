@@ -1,8 +1,10 @@
-package mcpclient
+package tools
 
 import (
 	"context"
 	"fmt"
+
+	"github.com/dumbcache/adeo-chat-assistant/internal/config"
 )
 
 type Router struct {
@@ -40,10 +42,10 @@ func (r *Router) Execute(
 	)
 }
 
-func NewRouter(ctx context.Context) (*Router, error) {
-	server, err := ConnectOICMCP(ctx)
+func NewRouter(ctx context.Context, cfg config.Config) (*Router, error) {
+	server, err := Connect(ctx, "oic-mcp", cfg.OICMCPURL, cfg.OICMCPAccessToken)
 	if err != nil {
-		return nil, fmt.Errorf("initialize OIC MCP: %w", err)
+		return nil, fmt.Errorf("init MCP: %w", err)
 	}
 
 	registry := NewRegistry()

@@ -3,13 +3,11 @@ package api
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"time"
 
 	"github.com/dumbcache/adeo-chat-assistant/internal/agent"
-	"github.com/dumbcache/adeo-chat-assistant/internal/config"
 )
 
 func NewHandler(a *agent.Agent) http.Handler {
@@ -28,13 +26,7 @@ func NewHandler(a *agent.Agent) http.Handler {
 	return loggingMiddleware(mux)
 }
 
-func Run(ctx context.Context, agent *agent.Agent) error {
-
-	port, err := config.GetPort()
-	if err != nil {
-		return fmt.Errorf("get API port: %w", err)
-
-	}
+func Run(ctx context.Context, port string, agent *agent.Agent) error {
 
 	server := &http.Server{
 		Addr:              ":" + port,

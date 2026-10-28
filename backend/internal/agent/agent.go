@@ -6,17 +6,17 @@ import (
 	"fmt"
 
 	"github.com/dumbcache/adeo-chat-assistant/internal/llm"
-	"github.com/dumbcache/adeo-chat-assistant/internal/mcpclient"
+	"github.com/dumbcache/adeo-chat-assistant/internal/tools"
 )
 
 type Agent struct {
-	Router    *mcpclient.Router
+	Router    *tools.Router
 	LLMClient llm.LLM
 	Model     string
 }
 
 func NewAgent(
-	router *mcpclient.Router,
+	router *tools.Router,
 	llmClient llm.LLM,
 	model string,
 ) *Agent {
@@ -54,16 +54,16 @@ Rules:
 		},
 	}
 
-	tools, err := llm.BuildTools(a.Router.Tools())
+	tls, err := llm.BuildTools(a.Router.Tools())
 	if err != nil {
 		return "", fmt.Errorf("build tools: %w", err)
 	}
 
-	for round := 0; round < maxToolRounds; round++ {
+	for range maxToolRounds {
 		req := &llm.ChatRequest{
 			Model:    a.Model,
 			Messages: messages,
-			Tools:    tools,
+			Tools:    tls,
 		}
 
 		response, err := a.LLMClient.Complete(ctx, req)
@@ -91,7 +91,7 @@ Rules:
 		for _, call := range assistantMessage.ToolCalls {
 			args := json.RawMessage(call.Function.Arguments)
 
-			result, err := a.Router.Execute(ctx, mcpclient.ToolCall{
+			result, err := a.Router.Execute(ctx, tools.ToolCall{
 				Name: call.Function.Name,
 				Args: args,
 			})
