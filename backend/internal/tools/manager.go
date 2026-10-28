@@ -90,7 +90,7 @@ func (m *MCPManager) AddMCPServer(server *MCPServer) {
 
 func (m *MCPManager) RegisterTools(
 	ctx context.Context,
-	registry *ToolRegistry,
+	router *Router,
 ) error {
 	for _, server := range m.servers {
 		tools, err := server.ListTools(ctx)
@@ -98,7 +98,7 @@ func (m *MCPManager) RegisterTools(
 			return err
 		}
 		for _, tool := range tools {
-			registry.Register(
+			router.Register(
 				tool,
 				server,
 			)

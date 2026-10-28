@@ -3,7 +3,8 @@ package api
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
+	"net"
 	"net/http"
 	"time"
 
@@ -26,7 +27,7 @@ func NewHandler(a *agent.Agent) http.Handler {
 	return loggingMiddleware(mux)
 }
 
-func Run(ctx context.Context, port string, agent *agent.Agent) error {
+func Run(ctx context.Context, port string, agent *agent.Agent) {
 
 	server := &http.Server{
 		Addr:              ":" + port,
@@ -36,20 +37,25 @@ func Run(ctx context.Context, port string, agent *agent.Agent) error {
 		// WriteTimeout:      0,
 	}
 
-	log.Printf("ADEO chat assistant server is listening at port %s", port)
+	listener, err := net.Listen("tcp", server.Addr)
+	if err != nil {
+		slog.Error("Failed to start HTTP server", "error", err)
+		return
+	}
+	slog.Info("HTTP server is listening", "port", port)
 
 	serverErrors := make(chan error, 1)
 	go func() {
-		serverErrors <- server.ListenAndServe()
+		serverErrors <- server.Serve(listener)
 	}()
 
 	select {
 	case err := <-serverErrors:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("HTTP server failed: %v", err)
+			slog.Error("HTTP server failed", "error", err)
 		}
 	case <-ctx.Done():
-		log.Println("Shutdown signal received")
+		slog.Info("shutdown signal reveived")
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(
@@ -59,11 +65,10 @@ func Run(ctx context.Context, port string, agent *agent.Agent) error {
 	defer cancel()
 
 	if err := server.Shutdown(shutdownCtx); err != nil {
-		log.Printf("Graceful shutdown failed: %v", err)
+		slog.Error("graceful shutdown failed", "error", err)
 
 		if err := server.Close(); err != nil {
-			log.Printf("Force close failed: %v", err)
+			slog.Error("Force close failed", "error", err)
 		}
 	}
-	return nil
 }

@@ -1,7 +1,7 @@
 package api
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -41,12 +41,12 @@ func loggingMiddleware(next http.Handler) http.Handler {
 
 		next.ServeHTTP(recorder, r)
 
-		log.Printf(
-			"%s %s status=%d duration=%s",
-			r.Method,
-			r.URL.Path,
-			recorder.status,
-			time.Since(start),
+		slog.Info(
+			"HTTP request",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", recorder.status,
+			"duration", time.Since(start),
 		)
 	})
 }

@@ -48,9 +48,13 @@ func run(cfg config.Config) error {
 
 	router, err := tools.NewRouter(ctx, cfg)
 	if err != nil {
-		return fmt.Errorf("init router: %w", err)
+		return fmt.Errorf("init tool router: %w", err)
 	}
-	defer router.Close()
+	defer func() {
+		if err := router.Close(); err != nil {
+			slog.Error("Failed to close tool router", "error", err)
+		}
+	}()
 
 	llmClient := llm.NewOpenAICompatibleClient(
 		cfg.LiteLLMBaseURL,
@@ -65,9 +69,7 @@ func run(cfg config.Config) error {
 		cfg.LiteLLMModel,
 	)
 
-	if err := api.Run(ctx, cfg.Port, chatAgent); err != nil {
-		return fmt.Errorf("run API: %w", err)
-	}
+	api.Run(ctx, cfg.Port, chatAgent)
 
 	return nil
 }
