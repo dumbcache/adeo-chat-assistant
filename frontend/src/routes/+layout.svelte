@@ -2,6 +2,7 @@
 	import './app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
+	import Sidebar from '#lib/components/Sidebar.svelte';
 
 	let { children }: LayoutProps = $props();
 </script>
@@ -11,10 +12,7 @@
 </svelte:head>
 
 <div class="app">
-	<aside class="sidebar">
-		<header>ADEO Assist</header>
-		<section></section>
-	</aside>
+	<Sidebar />
 
 	<main class="content">
 		{@render children()}
@@ -25,17 +23,11 @@
 	.app {
 		height: 100dvh;
 		display: grid;
-		grid-template-columns: 25rem minmax(0, 1fr);
-	}
-
-	.sidebar {
-		padding: 1rem;
-		display: flex;
-		flex-flow: column nowrap;
+		grid-template-columns: 30rem minmax(0, 1fr);
 	}
 
 	.content {
-		padding: 1rem;
+		/* padding: 1rem; */
 		min-height: 0;
 		min-width: 0;
 		display: flex;
@@ -45,10 +37,6 @@
 	@media (max-width: 600px) {
 		.app {
 			grid-template-columns: 1fr;
-		}
-
-		.sidebar {
-			display: none;
 		}
 	}
 </style>

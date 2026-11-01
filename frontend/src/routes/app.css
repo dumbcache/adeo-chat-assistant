@@ -1,10 +1,13 @@
 :root {
-	font-family:
-		system-ui,
-		-apple-system,
-		BlinkMacSystemFont,
-		'Segoe UI',
-		sans-serif;
+	--font-poppins: 'Poppins', sans-serif;
+	--font-lato: 'Lato', sans-serif;
+	--font-comic: 'Comic neue', sans-serif;
+	--font-system:
+		ui-sans-serif, -apple-system, system-ui, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans,
+		sans-serif, Helvetica, Apple Color Emoji, Arial, Segoe UI Emoji, Segoe UI Symbol;
+	--font-default: var(--font-comic), var(--font-system);
+
+	font-family: var(--font-default);
 	line-height: 1.5;
 
 	color-scheme: light;
