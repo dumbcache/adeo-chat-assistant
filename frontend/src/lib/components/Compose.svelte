@@ -29,8 +29,12 @@
 
 	async function onSubmitHandler(e: Event) {
 		e.preventDefault();
+		let m = msg.trim();
+		msg = '';
+		sendError('');
+
 		if (isSending) return;
-		if (msg.trim() === '') {
+		if (m.trim() === '') {
 			sendError('Message cannot be empty');
 			return;
 		}
@@ -38,7 +42,7 @@
 		const controller = new AbortController();
 		abortController = controller;
 		try {
-			await handler(msg, controller.signal);
+			await handler(m, controller.signal);
 		} catch (error) {
 			if (error instanceof Error) {
 				sendError(error.message);
@@ -46,7 +50,6 @@
 				sendError(String(error));
 			}
 		} finally {
-			msg = '';
 			isSending = false;
 			abortController = undefined;
 		}
@@ -56,27 +59,33 @@
 	}
 </script>
 
-<form class="compose" onsubmit={onSubmitHandler}>
-	<textarea
-		name=""
-		rows="1"
-		id=""
-		class="input"
-		placeholder="What you need?"
-		oninput={resizeTextarea}
-		bind:value={msg}
-		bind:this={textarea}></textarea>
+<section class="compose-wrapper">
+	<form class="compose" onsubmit={onSubmitHandler}>
+		<textarea
+			name=""
+			rows="1"
+			id=""
+			class="input"
+			placeholder="What you need?"
+			oninput={resizeTextarea}
+			bind:value={msg}
+			bind:this={textarea}></textarea>
 
-	{#if isSending}
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-		<button type="button" class="btn cancel" onclick={cancelHandler}>{@html StopIcon}</button>
-	{:else}
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-		<button type="submit" class="btn send">{@html ArrowIcon}</button>
-	{/if}
-</form>
+		{#if isSending}
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+			<button type="button" class="btn cancel" onclick={cancelHandler}>{@html StopIcon}</button>
+		{:else}
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+			<button type="submit" class="btn send">{@html ArrowIcon}</button>
+		{/if}
+	</form>
+</section>
 
 <style>
+	.compose-wrapper {
+		width: 100%;
+	}
+
 	.compose {
 		border: 1px solid #aaa;
 		display: flex;
@@ -86,6 +95,7 @@
 		border-radius: 2.5rem;
 		overflow: hidden;
 		max-width: 90rem;
+		margin-inline: auto;
 	}
 
 	.input {

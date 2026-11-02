@@ -26,7 +26,7 @@ func NewOpenAICompatibleClient(baseURL, apiKey string) *OpenAICompatibleClient {
 		baseURL: strings.TrimRight(baseURL, "/"),
 		apiKey:  apiKey,
 		httpClient: &http.Client{
-			Timeout: 60 * time.Second,
+			Timeout: 180 * time.Second,
 		},
 	}
 }
