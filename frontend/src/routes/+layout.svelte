@@ -3,6 +3,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 	import Sidebar from '#lib/components/Sidebar.svelte';
+	import Compose from '#lib/components/Compose.svelte';
 
 	let { children }: LayoutProps = $props();
 </script>
@@ -16,6 +17,7 @@
 
 	<main class="content">
 		{@render children()}
+		<Compose />
 	</main>
 </div>
 
@@ -27,7 +29,7 @@
 	}
 
 	.content {
-		/* padding: 1rem; */
+		padding: 2rem 1rem;
 		min-height: 0;
 		min-width: 0;
 		display: flex;

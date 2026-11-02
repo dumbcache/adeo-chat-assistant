@@ -1,11 +1,11 @@
-package tools
+package tool
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
 
-	"github.com/dumbcache/adeo-chat-assistant/internal/config"
+	"github.com/dumbcache/adeo-chat-assistant/internal/util"
 )
 
 type ToolDefinition struct {
@@ -95,7 +95,7 @@ func (r *Router) Execute(
 	)
 }
 
-func NewRouter(ctx context.Context, cfg config.Config) (*Router, error) {
+func NewRouter(ctx context.Context, cfg util.Config) (*Router, error) {
 	server, err := Connect(ctx, "oic-mcp", cfg.OICMCPURL, cfg.OICMCPAccessToken)
 	if err != nil {
 		return nil, fmt.Errorf("init MCP Server: %w", err)

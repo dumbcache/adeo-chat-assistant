@@ -1,8 +1,7 @@
-package config
+package util
 
 import (
 	"fmt"
-	"log/slog"
 	"os"
 	"strconv"
 )
@@ -48,26 +47,4 @@ func Load() (Config, error) {
 	}
 
 	return cfg, nil
-}
-
-func SetLogger(environment string) {
-
-	var level slog.Level
-
-	switch environment {
-	case "dev", "development", "test":
-		level = slog.LevelDebug
-	case "prod", "production":
-		level = slog.LevelWarn
-	default:
-		level = slog.LevelInfo
-
-	}
-
-	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
-		Level: level,
-	}))
-
-	slog.SetDefault(logger)
-
 }

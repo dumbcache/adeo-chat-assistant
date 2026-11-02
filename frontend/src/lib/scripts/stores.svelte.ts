@@ -3,23 +3,27 @@ import { SvelteMap } from 'svelte/reactivity';
 
 class AppStore {
 	activeChatId = $state<string | undefined>(undefined);
-	chats = $state<Chat[]>();
+	chats = $state<Chat[]>([]);
 	messages = new SvelteMap<string, Message[]>();
+	scrollRequest = $state(0);
+
+	requestScrollToBottom() {
+		this.scrollRequest++;
+	}
 
 	get activeMessages(): Message[] {
 		if (!this.activeChatId) return [];
 		return this.messages.get(this.activeChatId) ?? [];
 	}
 
-	addMessage(message: Message) {
-		if (!this.activeChatId) return;
-		const messages = this.messages.get(this.activeChatId) ?? [];
-		this.messages.set(this.activeChatId, [...messages, message]);
+	addMessage(chatId: string | undefined, data: Message) {
+		if (!chatId) return;
+		const messages = this.messages.get(chatId) ?? [];
+		this.messages.set(chatId, [...messages, data]);
+	}
+	addChat(data: Chat) {
+		this.chats = [data, ...this.chats];
 	}
 }
 
 export const appStore = new AppStore();
-
-appStore.chats = [{ id: 'chat-1', title: 'Leave balance inquiry' }];
-
-appStore.activeChatId = 'chat-1';

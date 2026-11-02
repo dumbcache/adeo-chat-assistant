@@ -7,7 +7,7 @@ import (
 	"log/slog"
 
 	"github.com/dumbcache/adeo-chat-assistant/internal/llm"
-	"github.com/dumbcache/adeo-chat-assistant/internal/tools"
+	"github.com/dumbcache/adeo-chat-assistant/internal/tool"
 )
 
 type AgentResponse struct {
@@ -16,13 +16,13 @@ type AgentResponse struct {
 }
 
 type Agent struct {
-	Router    *tools.Router
+	Router    *tool.Router
 	LLMClient llm.LLM
 	Model     string
 }
 
 func NewAgent(
-	router *tools.Router,
+	router *tool.Router,
 	llmClient llm.LLM,
 	model string,
 ) *Agent {
@@ -57,7 +57,7 @@ Response rules:
 func (a *Agent) Chat(
 	ctx context.Context,
 	message string,
-) (string, error) {
+) (*AgentResponse, error) {
 	messages := []llm.Message{
 		{
 			Role:    llm.RoleSystem,
@@ -71,17 +71,20 @@ func (a *Agent) Chat(
 
 	tls, err := llm.BuildTools(a.Router.Tools())
 	if err != nil {
-		return "", fmt.Errorf("build tools: %w", err)
+		return nil, fmt.Errorf("build tools: %w", err)
 	}
 
 	allowTools := true
 
 	for round := 1; round <= maxToolRounds; round++ {
-		slog.Info("", "==================", messages)
+		slog.Info("Sending LLM request",
+			"round", round,
+			"tools_enabled", allowTools,
+		)
+
 		req := &llm.ChatRequest{
 			Model:    a.Model,
 			Messages: messages,
-			// ResponseFormat: llm.NewChatResponseFormat(),
 		}
 
 		if allowTools {
@@ -90,11 +93,11 @@ func (a *Agent) Chat(
 
 		response, err := a.LLMClient.Complete(ctx, req)
 		if err != nil {
-			return "", fmt.Errorf("complete chat: %w", err)
+			return nil, fmt.Errorf("complete chat: %w", err)
 		}
 
 		if len(response.Choices) == 0 {
-			return "", fmt.Errorf("LLM returned no choices")
+			return nil, fmt.Errorf("LLM returned no choices")
 		}
 
 		choice := response.Choices[0]
@@ -111,44 +114,32 @@ func (a *Agent) Chat(
 		if len(assistantMessage.ToolCalls) == 0 {
 			content, ok := assistantMessage.Content.(string)
 			if !ok {
-				return "", fmt.Errorf("LLM returned no text response")
+				return nil, fmt.Errorf("LLM returned no text response")
 			}
 
 			var result AgentResponse
 			if err := json.Unmarshal([]byte(content), &result); err != nil {
-				return "", fmt.Errorf("invalid LLM response: %w", err)
+				return nil, fmt.Errorf("invalid LLM response: %w", err)
 			}
 
 			if result.Text == "" {
-				return "", fmt.Errorf("LLM returned an empty response text")
+				return nil, fmt.Errorf("LLM returned an empty response text")
 			}
 
 			if result.Data == nil {
 				result.Data = []map[string]any{}
 			}
 
-			normalized, err := json.Marshal(result)
-			if err != nil {
-				return "", fmt.Errorf("marshal chat response: %w", err)
-			}
-
-			return string(normalized), nil
+			return &result, nil
 		}
 
 		// Tools are disabled after an error.
 		// The LLM should produce a final response instead.
 		if !allowTools {
-			fallback := AgentResponse{
+			return &AgentResponse{
 				Text: "I couldn't complete your request because the connected service encountered an error. Please try again later.",
 				Data: []map[string]any{},
-			}
-
-			response, err := json.Marshal(fallback)
-			if err != nil {
-				return "", fmt.Errorf("marshal fallback response: %w", err)
-			}
-
-			return string(response), nil
+			}, nil
 		}
 
 		messages = append(messages, assistantMessage)
@@ -163,7 +154,7 @@ func (a *Agent) Chat(
 
 			args := json.RawMessage(call.Function.Arguments)
 
-			result, err := a.Router.Execute(ctx, tools.ToolCall{
+			result, err := a.Router.Execute(ctx, tool.ToolCall{
 				Name: call.Function.Name,
 				Args: args,
 			})
@@ -188,10 +179,11 @@ func (a *Agent) Chat(
 
 			// Serialize the result for the LLM.
 			resultJSON, err := json.Marshal(result)
-			slog.Info("Tool Result", "result", string(resultJSON))
 			if err != nil {
-				return "", fmt.Errorf("marshal tool result: %w", err)
+				return nil, fmt.Errorf("marshal tool result: %w", err)
 			}
+
+			slog.Info("Tool Result", "result", string(resultJSON))
 
 			// Check MCP-level errors directly.
 			if result.IsError {
@@ -219,7 +211,7 @@ func (a *Agent) Chat(
 		}
 	}
 
-	return "", fmt.Errorf(
+	return nil, fmt.Errorf(
 		"maximum tool rounds (%d) exceeded",
 		maxToolRounds,
 	)

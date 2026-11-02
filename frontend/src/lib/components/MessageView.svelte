@@ -1,15 +1,31 @@
 <script lang="ts">
 	import { appStore } from '#lib/scripts/stores.svelte.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
+	import { tick } from 'svelte';
+
+	let messagesContainer: HTMLDivElement;
+	$effect(() => {
+		const request = appStore.scrollRequest;
+
+		if (request === 0) return;
+		tick().then(() => {
+			messagesContainer?.scrollTo({
+				top: messagesContainer.scrollHeight,
+				behavior: 'smooth'
+			});
+		});
+	});
 </script>
 
-<section class="messages">
+<section class="messages" bind:this={messagesContainer}>
 	<div class="msg-stack">
 		{#each appStore.activeMessages as msg (msg.id)}
-			<p class="msg {msg.role}">{msg.content.text}</p>
-			{#if msg.role === 'assistant' && msg.content.data?.length}
-				<DataTable data={msg.content.data} />
-			{/if}
+			<div class="msg-wrapper">
+				<p class="msg {msg.role}">{msg.text}</p>
+				{#if msg.role === 'assistant' && msg.data?.length}
+					<DataTable data={msg.data} />
+				{/if}
+			</div>
 		{/each}
 	</div>
 </section>
@@ -20,8 +36,6 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
-		padding: 2rem 0rem;
-		margin: 2rem 0rem;
 	}
 
 	.msg-stack {
@@ -33,6 +47,13 @@
 		gap: 1rem;
 		width: 100%;
 		margin-inline: auto;
+	}
+	.msg-wrapper {
+		display: flex;
+		flex-flow: column nowrap;
+		width: 100%;
+		padding: 1rem 0rem;
+		gap: 1rem;
 	}
 	.msg {
 		max-width: 75%;

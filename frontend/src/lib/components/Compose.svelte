@@ -1,14 +1,16 @@
 <script lang="ts">
 	import ArrowIcon from '#lib/assets/arrow.svg?raw';
 	import StopIcon from '#lib/assets/stop.svg?raw';
-	let {
-		handler,
-		sendError
-	}: {
-		handler: (msg: string, signal: AbortSignal) => Promise<void>;
-		sendError: (msg: string) => void;
-	} = $props();
+	import Status from '#lib/components/Status.svelte';
+	import { handleChat, type ChatEvent } from '#lib/scripts/sse.svelte.ts';
+	import { appStore } from '#lib/scripts/stores.svelte.ts';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
+
 	let msg = $state('');
+	let errorMsg = $state<string | undefined>('');
+	let statusMsg = $state<string | undefined>('');
 	let isSending = $state(false);
 	let abortController: AbortController | undefined;
 
@@ -27,27 +29,85 @@
 		textarea.style.overflowY = textarea.scrollHeight > maxHeight ? 'auto' : 'hidden';
 	}
 
+	function onCreate(event: ChatEvent) {
+		appStore.addChat({ id: event.chatId, title: event.text });
+		appStore.activeChatId = event.chatId;
+
+		goto(resolve('/c/[id]', { id: event.chatId! }));
+	}
+	function onStart(event: ChatEvent) {
+		appStore.addMessage(event.chatId, {
+			id: event.messageId,
+			role: event.role,
+			text: event.text,
+			data: event.data
+		});
+		appStore.requestScrollToBottom();
+		msg = '';
+	}
+	function onError(event: ChatEvent) {
+		appStore.addMessage(event.chatId, {
+			id: event.messageId,
+			role: event.role,
+			text: event.text,
+			data: event.data
+		});
+		appStore.requestScrollToBottom();
+		msg = '';
+		isSending = false;
+	}
+	async function onComplete() {
+		msg = '';
+		isSending = false;
+
+		await tick();
+		textarea?.focus();
+	}
+
+	function onStatus(event: ChatEvent) {
+		statusMsg = event.text;
+	}
+
+	function onResponse(event: ChatEvent) {
+		appStore.addMessage(event.chatId, {
+			id: event.messageId,
+			role: event.role,
+			text: event.text,
+			data: event.data
+		});
+		appStore.requestScrollToBottom();
+	}
+
 	async function onSubmitHandler(e: Event) {
 		e.preventDefault();
 		let m = msg.trim();
 		msg = '';
-		sendError('');
+		errorMsg = '';
 
 		if (isSending) return;
 		if (m.trim() === '') {
-			sendError('Message cannot be empty');
+			errorMsg = 'Message cannot be empty';
 			return;
 		}
 		isSending = true;
 		const controller = new AbortController();
 		abortController = controller;
 		try {
-			await handler(m, controller.signal);
+			// await handler(m, controller.signal);
+			await handleChat(controller.signal, appStore.activeChatId, m, {
+				onCreate,
+				onStart,
+				onStatus,
+				onError,
+				onResponse,
+				onComplete
+			});
 		} catch (error) {
 			if (error instanceof Error) {
-				sendError(error.message);
+				if (error.name === 'AbortError') return;
+				errorMsg = error.message;
 			} else {
-				sendError(String(error));
+				errorMsg = String(error);
 			}
 		} finally {
 			isSending = false;
@@ -57,9 +117,24 @@
 	function cancelHandler() {
 		abortController?.abort();
 	}
+
+	function onKeyDown(e) {
+		if (e.key === 'Enter' && !e.shiftKey) {
+			e.preventDefault();
+			if (!isSending) {
+				e.currentTarget.form?.requestSubmit();
+			}
+		}
+	}
 </script>
 
 <section class="compose-wrapper">
+	{#if isSending}
+		<Status status={statusMsg} />
+	{/if}
+	{#if errorMsg}
+		<p class="error">{errorMsg}</p>
+	{/if}
 	<form class="compose" onsubmit={onSubmitHandler}>
 		<textarea
 			name=""
@@ -68,6 +143,8 @@
 			class="input"
 			placeholder="What you need?"
 			oninput={resizeTextarea}
+			onkeydown={onKeyDown}
+			disabled={isSending}
 			bind:value={msg}
 			bind:this={textarea}></textarea>
 
@@ -86,13 +163,19 @@
 		width: 100%;
 	}
 
+	.error {
+		color: red;
+		margin-inline: auto;
+		max-width: 90rem;
+		padding: 1rem 1.5rem;
+	}
 	.compose {
 		border: 1px solid #aaa;
 		display: flex;
 		gap: 1rem;
 		width: 100%;
 		align-items: center;
-		border-radius: 2.5rem;
+		border-radius: 5rem;
 		overflow: hidden;
 		max-width: 90rem;
 		margin-inline: auto;

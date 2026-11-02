@@ -1,11 +1,11 @@
 package llm
 
 import (
-	"github.com/dumbcache/adeo-chat-assistant/internal/tools"
+	tool "github.com/dumbcache/adeo-chat-assistant/internal/tool"
 )
 
 func BuildTools(
-	routerTools map[string]tools.ToolInfo,
+	routerTools map[string]tool.ToolInfo,
 ) ([]Tool, error) {
 	tools := make([]Tool, 0, len(routerTools))
 

@@ -1,15 +1,11 @@
 export type Message = {
-	id: string;
-	role: 'user' | 'assistant';
-	content: Content;
+	id?: string;
+	role?: string;
+	text?: string;
+	data?: Record<string, unknown>[];
 };
 
 export type Chat = {
-	id: string;
-	title: string;
-};
-
-export type Content = {
-	text: string;
-	data?: object;
+	id?: string;
+	title?: string;
 };

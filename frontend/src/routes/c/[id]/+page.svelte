@@ -6,8 +6,6 @@
 	$effect(() => {
 		appStore.activeChatId = page.params.id;
 	});
-
-	// let id = $derived(page.params.id);
 </script>
 
-<ChatView  />
+<ChatView />

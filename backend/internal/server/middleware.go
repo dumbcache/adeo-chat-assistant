@@ -1,4 +1,4 @@
-package api
+package server
 
 import (
 	"log/slog"
@@ -28,6 +28,10 @@ func (r *statusRecorder) Write(p []byte) (int, error) {
 	}
 
 	return r.ResponseWriter.Write(p)
+}
+
+func (r *statusRecorder) Unwrap() http.ResponseWriter {
+	return r.ResponseWriter
 }
 
 func loggingMiddleware(next http.Handler) http.Handler {

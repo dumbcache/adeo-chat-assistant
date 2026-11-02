@@ -10,10 +10,11 @@ import (
 	"syscall"
 
 	"github.com/dumbcache/adeo-chat-assistant/internal/agent"
-	"github.com/dumbcache/adeo-chat-assistant/internal/api"
-	"github.com/dumbcache/adeo-chat-assistant/internal/config"
 	"github.com/dumbcache/adeo-chat-assistant/internal/llm"
-	"github.com/dumbcache/adeo-chat-assistant/internal/tools"
+	"github.com/dumbcache/adeo-chat-assistant/internal/server"
+	"github.com/dumbcache/adeo-chat-assistant/internal/tool"
+	"github.com/dumbcache/adeo-chat-assistant/internal/util"
+
 	"github.com/joho/godotenv"
 )
 
@@ -23,13 +24,13 @@ func main() {
 		slog.Error("Failed to load .env file", "error", err)
 	}
 
-	cfg, err := config.Load()
+	cfg, err := util.Load()
 	if err != nil {
 		slog.Error("Load config:", "error", err)
 		os.Exit(1)
 
 	}
-	config.SetLogger(cfg.Environment)
+	util.SetLogger(cfg.Environment)
 	slog.Info("Application starting", "environment", cfg.Environment)
 
 	if err := run(cfg); err != nil {
@@ -38,7 +39,7 @@ func main() {
 	}
 }
 
-func run(cfg config.Config) error {
+func run(cfg util.Config) error {
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -46,7 +47,7 @@ func run(cfg config.Config) error {
 	)
 	defer stop()
 
-	router, err := tools.NewRouter(ctx, cfg)
+	router, err := tool.NewRouter(ctx, cfg)
 	if err != nil {
 		return fmt.Errorf("init tool router: %w", err)
 	}
@@ -69,7 +70,7 @@ func run(cfg config.Config) error {
 		cfg.LiteLLMModel,
 	)
 
-	api.Run(ctx, cfg.Port, chatAgent)
+	server.Run(ctx, cfg.Port, chatAgent)
 
 	return nil
 }
