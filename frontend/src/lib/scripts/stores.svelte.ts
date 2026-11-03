@@ -24,6 +24,14 @@ class AppStore {
 	addChat(data: Chat) {
 		this.chats = [data, ...this.chats];
 	}
+
+	async refreshChats() {
+		const response = await fetch('/api/conversations');
+		if (!response.ok) {
+			throw new Error('Failed to load conversations');
+		}
+		appStore.chats = await response.json();
+	}
 }
 
 export const appStore = new AppStore();

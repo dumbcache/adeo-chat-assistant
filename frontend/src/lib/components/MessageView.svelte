@@ -3,15 +3,18 @@
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { tick } from 'svelte';
 
-	let messagesContainer: HTMLDivElement;
+	let messagesContainer: HTMLElement;
 	$effect(() => {
 		const request = appStore.scrollRequest;
+		const messages = appStore.activeMessages;
 
-		if (request === 0) return;
+		void messages.length;
+		void request;
+		// if (request === 0) return;
 		tick().then(() => {
 			messagesContainer?.scrollTo({
 				top: messagesContainer.scrollHeight,
-				behavior: 'smooth'
+				behavior: 'instant'
 			});
 		});
 	});

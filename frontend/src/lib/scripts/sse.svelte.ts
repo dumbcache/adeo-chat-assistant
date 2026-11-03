@@ -1,9 +1,10 @@
+import type { Message } from '#lib/types.ts';
+
 export type ChatEvent = {
 	chatId?: string;
-	messageId?: string;
-	role?: 'user' | 'assistant' | 'system' | 'tool';
-	text?: string;
-	data?: Record<string, unknown>[];
+	status?: string;
+	error?: string;
+	message?: Message;
 };
 
 export type ChatCallbacks = {
@@ -83,6 +84,7 @@ export async function handleChat(
 			case 'create':
 				callbacks.onCreate(eventData);
 				break;
+
 			case 'start':
 				callbacks.onStart(eventData);
 				break;
@@ -127,8 +129,13 @@ export async function handleChat(
 			}
 		}
 
-		// Flush any remaining bytes from the decoder.
+		// Flush remaining bytes from the decoder.
 		buffer += decoder.decode();
+
+		// Process a final event if the stream ended without a trailing delimiter.
+		if (buffer.trim()) {
+			processEvent(buffer);
+		}
 
 		if (!completed) {
 			throw new Error('Stream ended without a complete event');

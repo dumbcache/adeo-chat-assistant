@@ -9,9 +9,10 @@ import (
 	"time"
 
 	"github.com/dumbcache/adeo-chat-assistant/internal/agent"
+	"github.com/dumbcache/adeo-chat-assistant/internal/db"
 )
 
-func NewHandler(a *agent.Agent) http.Handler {
+func NewHandler(a *agent.Agent, d *db.Client) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
@@ -21,17 +22,33 @@ func NewHandler(a *agent.Agent) http.Handler {
 	})
 
 	mux.HandleFunc("POST /api/chat", func(w http.ResponseWriter, r *http.Request) {
-		handleChat(w, r, a)
+		handleChat(w, r, a, d, "user123")
+	})
+
+	mux.HandleFunc("GET /api/conversations", func(w http.ResponseWriter, r *http.Request) {
+		handleGetConversations(w, r, d, "user123")
+	})
+
+	mux.HandleFunc("PATCH /api/conversations/{id}", func(w http.ResponseWriter, r *http.Request) {
+		handleUpdateConversation(w, r, d, "user123")
+	})
+
+	mux.HandleFunc("DELETE /api/conversations/{id}", func(w http.ResponseWriter, r *http.Request) {
+		handleDeleteConversation(w, r, d, "user123")
+	})
+
+	mux.HandleFunc("GET /api/conversations/{id}/messages", func(w http.ResponseWriter, r *http.Request) {
+		handleGetMessages(w, r, d, "user123")
 	})
 
 	return loggingMiddleware(mux)
 }
 
-func Run(ctx context.Context, port string, agent *agent.Agent) {
+func Run(ctx context.Context, port string, agent *agent.Agent, dbClient *db.Client) {
 
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           NewHandler(agent),
+		Handler:           NewHandler(agent, dbClient),
 		ReadHeaderTimeout: 2 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		// WriteTimeout:      0,

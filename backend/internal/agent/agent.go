@@ -33,6 +33,23 @@ func NewAgent(
 	}
 }
 
+type AgentEventType string
+
+const (
+	EventStatus            AgentEventType = "status"
+	EventAssistantToolCall AgentEventType = "assistant_tool_call"
+	EventToolResult        AgentEventType = "tool_result"
+)
+
+type AgentEvent struct {
+	Type     AgentEventType
+	Status   string
+	ToolName string
+	Message  *llm.Message
+}
+
+type AgentEventHandler func(AgentEvent) error
+
 const maxToolRounds = 10
 
 const prompt = `You are an AI assistant that uses the available tools to help users.
@@ -54,20 +71,36 @@ Response rules:
 5. When returning tool records, include only the relevant records and fields. Preserve their original field names, values, and nested structures.
 6. Never invent, modify, or fabricate information.`
 
+func (a *Agent) emit(
+	handler AgentEventHandler,
+	event AgentEvent,
+) error {
+	if handler == nil {
+		return nil
+	}
+
+	return handler(event)
+}
+
 func (a *Agent) Chat(
 	ctx context.Context,
+	history []llm.Message,
 	message string,
+	onEvent AgentEventHandler,
 ) (*AgentResponse, error) {
-	messages := []llm.Message{
-		{
-			Role:    llm.RoleSystem,
-			Content: prompt,
-		},
-		{
-			Role:    llm.RoleUser,
-			Content: message,
-		},
-	}
+	messages := make([]llm.Message, 0, len(history)+2)
+
+	messages = append(messages, llm.Message{
+		Role:    llm.RoleSystem,
+		Content: prompt,
+	})
+
+	messages = append(messages, history...)
+
+	messages = append(messages, llm.Message{
+		Role:    llm.RoleUser,
+		Content: message,
+	})
 
 	tls, err := llm.BuildTools(a.Router.Tools())
 	if err != nil {
@@ -77,6 +110,17 @@ func (a *Agent) Chat(
 	allowTools := true
 
 	for round := 1; round <= maxToolRounds; round++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+
+		if err := a.emit(onEvent, AgentEvent{
+			Type:   EventStatus,
+			Status: "Thinking...",
+		}); err != nil {
+			return nil, fmt.Errorf("emit status: %w", err)
+		}
+
 		slog.Info("Sending LLM request",
 			"round", round,
 			"tools_enabled", allowTools,
@@ -118,6 +162,7 @@ func (a *Agent) Chat(
 			}
 
 			var result AgentResponse
+
 			if err := json.Unmarshal([]byte(content), &result); err != nil {
 				return nil, fmt.Errorf("invalid LLM response: %w", err)
 			}
@@ -134,7 +179,7 @@ func (a *Agent) Chat(
 		}
 
 		// Tools are disabled after an error.
-		// The LLM should produce a final response instead.
+		// If the LLM still returns tool calls, stop.
 		if !allowTools {
 			return &AgentResponse{
 				Text: "I couldn't complete your request because the connected service encountered an error. Please try again later.",
@@ -142,11 +187,33 @@ func (a *Agent) Chat(
 			}, nil
 		}
 
+		// Preserve the assistant tool-call message.
 		messages = append(messages, assistantMessage)
+
+		// Notify the server to persist the assistant tool-call message.
+		if err := a.emit(onEvent, AgentEvent{
+			Type:    EventAssistantToolCall,
+			Message: &assistantMessage,
+		}); err != nil {
+			return nil, fmt.Errorf("handle assistant tool calls: %w", err)
+		}
 
 		toolFailed := false
 
 		for _, call := range assistantMessage.ToolCalls {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+
+			// Send progress to the frontend.
+			if err := a.emit(onEvent, AgentEvent{
+				Type:     EventStatus,
+				Status:   "Checking available tools ...",
+				ToolName: call.Function.Name,
+			}); err != nil {
+				return nil, fmt.Errorf("emit tool status: %w", err)
+			}
+
 			slog.Info("Executing tool",
 				"round", round,
 				"tool", call.Function.Name,
@@ -159,53 +226,63 @@ func (a *Agent) Chat(
 				Args: args,
 			})
 
+			var resultContent string
+
 			// Handle Go-level execution errors.
 			if err != nil {
 				toolFailed = true
-
-				messages = append(messages, llm.Message{
-					Role:       llm.RoleTool,
-					ToolCallID: call.ID,
-					Content:    err.Error(),
-				})
+				resultContent = err.Error()
 
 				slog.Error("Tool execution failed",
 					"tool", call.Function.Name,
 					"error", err,
 				)
-
-				continue
-			}
-
-			// Serialize the result for the LLM.
-			resultJSON, err := json.Marshal(result)
-			if err != nil {
-				return nil, fmt.Errorf("marshal tool result: %w", err)
-			}
-
-			slog.Info("Tool Result", "result", string(resultJSON))
-
-			// Check MCP-level errors directly.
-			if result.IsError {
-				toolFailed = true
-
-				slog.Error("MCP tool returned an error",
-					"tool", call.Function.Name,
-				)
 			} else {
-				slog.Info("Tool executed",
+				resultJSON, marshalErr := json.Marshal(result)
+				if marshalErr != nil {
+					return nil, fmt.Errorf("marshal tool result: %w", marshalErr)
+				}
+
+				resultContent = string(resultJSON)
+
+				slog.Info("Tool Result",
 					"tool", call.Function.Name,
+					"result", resultContent,
 				)
+
+				if result.IsError {
+					toolFailed = true
+
+					slog.Error("MCP tool returned an error",
+						"tool", call.Function.Name,
+					)
+				} else {
+					slog.Info("Tool executed",
+						"tool", call.Function.Name,
+					)
+				}
 			}
 
-			messages = append(messages, llm.Message{
+			// Create the tool response message.
+			toolMessage := llm.Message{
 				Role:       llm.RoleTool,
 				ToolCallID: call.ID,
-				Content:    string(resultJSON),
-			})
+				Content:    resultContent,
+			}
+
+			messages = append(messages, toolMessage)
+
+			// Notify the server to persist the tool result.
+			if err := a.emit(onEvent, AgentEvent{
+				Type:     EventToolResult,
+				Message:  &toolMessage,
+				ToolName: call.Function.Name,
+			}); err != nil {
+				return nil, fmt.Errorf("handle tool result: %w", err)
+			}
 		}
 
-		// If any tool failed, disable tools for the next LLM request.
+		// Disable tools after any tool failure.
 		if toolFailed {
 			allowTools = false
 		}

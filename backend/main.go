@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/dumbcache/adeo-chat-assistant/internal/agent"
+	"github.com/dumbcache/adeo-chat-assistant/internal/db"
 	"github.com/dumbcache/adeo-chat-assistant/internal/llm"
 	"github.com/dumbcache/adeo-chat-assistant/internal/server"
 	"github.com/dumbcache/adeo-chat-assistant/internal/tool"
@@ -70,7 +71,19 @@ func run(cfg util.Config) error {
 		cfg.LiteLLMModel,
 	)
 
-	server.Run(ctx, cfg.Port, chatAgent)
+	oauthClient := db.NewOAuthClient(
+		cfg.ORDSOAuthURL,
+		cfg.ORDSClientID,
+		cfg.ORDSClientSecret,
+		cfg.ORDSScope,
+	)
+
+	dbClient := db.NewClient(
+		cfg.ORDSBaseURL,
+		oauthClient,
+	)
+
+	server.Run(ctx, cfg.Port, chatAgent, dbClient)
 
 	return nil
 }

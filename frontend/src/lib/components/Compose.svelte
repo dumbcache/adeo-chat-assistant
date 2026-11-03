@@ -29,31 +29,20 @@
 		textarea.style.overflowY = textarea.scrollHeight > maxHeight ? 'auto' : 'hidden';
 	}
 
-	function onCreate(event: ChatEvent) {
-		appStore.addChat({ id: event.chatId, title: event.text });
+	async function onCreate(event: ChatEvent) {
+		await appStore.refreshChats();
 		appStore.activeChatId = event.chatId;
 
 		goto(resolve('/c/[id]', { id: event.chatId! }));
 	}
 	function onStart(event: ChatEvent) {
-		appStore.addMessage(event.chatId, {
-			id: event.messageId,
-			role: event.role,
-			text: event.text,
-			data: event.data
-		});
+		appStore.addMessage(event.chatId, event.message!);
 		appStore.requestScrollToBottom();
 		msg = '';
 	}
 	function onError(event: ChatEvent) {
-		appStore.addMessage(event.chatId, {
-			id: event.messageId,
-			role: event.role,
-			text: event.text,
-			data: event.data
-		});
-		appStore.requestScrollToBottom();
 		msg = '';
+		errorMsg = event.error;
 		isSending = false;
 	}
 	async function onComplete() {
@@ -65,27 +54,22 @@
 	}
 
 	function onStatus(event: ChatEvent) {
-		statusMsg = event.text;
+		statusMsg = event.status;
 	}
 
 	function onResponse(event: ChatEvent) {
-		appStore.addMessage(event.chatId, {
-			id: event.messageId,
-			role: event.role,
-			text: event.text,
-			data: event.data
-		});
+		appStore.addMessage(event.chatId, event.message!);
 		appStore.requestScrollToBottom();
 	}
 
 	async function onSubmitHandler(e: Event) {
 		e.preventDefault();
 		let m = msg.trim();
-		msg = '';
+		// msg = '';
 		errorMsg = '';
 
 		if (isSending) return;
-		if (m.trim() === '') {
+		if (m === '') {
 			errorMsg = 'Message cannot be empty';
 			return;
 		}

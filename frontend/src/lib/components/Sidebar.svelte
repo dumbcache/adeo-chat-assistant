@@ -1,6 +1,17 @@
-<script>
+<script lang="ts">
 	import { appStore } from '#lib/scripts/stores.svelte.ts';
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
+	
+	 onMount(async () => {
+        try {
+            await appStore.refreshChats()
+        } catch (error) {
+            console.error('Error loading conversations:', error);
+        }
+    });
+
+
 </script>
 
 <aside class="sidebar">
