@@ -83,6 +83,17 @@ func run(cfg util.Config) error {
 		oauthClient,
 	)
 
+	_, err = llm.GenerateActionCatalog(
+		ctx,
+		router.Tools(),
+		llmClient,
+		dbClient,
+		cfg.LiteLLMModel,
+	)
+
+	if err != nil {
+		return fmt.Errorf("initialize action catalog: %w", err)
+	}
 	server.Run(ctx, cfg.Port, chatAgent, dbClient)
 
 	return nil

@@ -774,3 +774,107 @@ END;
     COMMIT;
 END;
 /
+
+
+BEGIN
+    ORDS.DEFINE_TEMPLATE(
+        p_module_name => 'adeo.chat.assist',
+        p_pattern     => 'action-catalog'
+    );
+
+    COMMIT;
+END;
+/
+
+BEGIN
+    ORDS.DEFINE_HANDLER(
+        p_module_name => 'adeo.chat.assist',
+        p_pattern     => 'action-catalog',
+        p_method      => 'GET',
+        p_source_type => ORDS.SOURCE_TYPE_PLSQL,
+        p_source      => q'~
+DECLARE
+    l_catalog CLOB;
+BEGIN
+    SELECT CATALOG_JSON
+    INTO l_catalog
+    FROM ACTION_CATALOG
+    WHERE CATALOG_ID = 1;
+
+    OWA_UTIL.MIME_HEADER('application/json', TRUE);
+
+    HTP.PRN(l_catalog);
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        :status_code := 404;
+
+        OWA_UTIL.MIME_HEADER('application/json', TRUE);
+        HTP.PRN('{"error":"Action catalog not found"}');
+END;
+~'
+    );
+
+    COMMIT;
+END;
+/
+
+BEGIN
+    ORDS.DEFINE_HANDLER(
+        p_module_name => 'adeo.chat.assist',
+        p_pattern     => 'action-catalog',
+        p_method      => 'PUT',
+        p_source_type => ORDS.SOURCE_TYPE_PLSQL,
+        p_source      => q'~
+DECLARE
+    l_catalog CLOB;
+    l_json    JSON_OBJECT_T;
+BEGIN
+    l_catalog := :body_text;
+
+    IF l_catalog IS NULL THEN
+        :status_code := 400;
+
+        OWA_UTIL.MIME_HEADER('application/json', TRUE);
+        HTP.PRN('{"error":"Request body is required"}');
+        RETURN;
+    END IF;
+
+    -- Validate JSON and ensure the root is an object.
+    l_json := JSON_OBJECT_T.PARSE(l_catalog);
+
+    MERGE INTO ACTION_CATALOG target
+    USING (SELECT 1 AS CATALOG_ID FROM DUAL) source
+    ON (target.CATALOG_ID = source.CATALOG_ID)
+
+    WHEN MATCHED THEN
+        UPDATE SET
+            target.CATALOG_JSON = l_catalog,
+            target.UPDATED_AT = SYSTIMESTAMP
+
+    WHEN NOT MATCHED THEN
+        INSERT (CATALOG_ID, CATALOG_JSON, UPDATED_AT)
+        VALUES (1, l_catalog, SYSTIMESTAMP);
+
+    COMMIT;
+
+    :status_code := 200;
+
+    OWA_UTIL.MIME_HEADER('application/json', TRUE);
+    HTP.PRN('{"message":"Action catalog updated successfully"}');
+
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+
+        :status_code := 400;
+
+        OWA_UTIL.MIME_HEADER('application/json', TRUE);
+        HTP.PRN('{"error":"Invalid action catalog or database error"}');
+END;
+~'
+    );
+
+    COMMIT;
+END;
+/

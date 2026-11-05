@@ -4,6 +4,7 @@
 	import type { LayoutProps } from './$types';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import Compose from '#lib/components/Compose.svelte';
+	import Header from '#lib/components/Header.svelte';
 
 	let { children }: LayoutProps = $props();
 </script>
@@ -13,32 +14,41 @@
 </svelte:head>
 
 <div class="app">
-	<Sidebar />
+	<Header />
 
-	<main class="content">
-		{@render children()}
-		<Compose />
-	</main>
+	<div class="body">
+		<Sidebar />
+
+		<main class="content">
+			{@render children()}
+			<Compose />
+		</main>
+	</div>
 </div>
 
 <style>
 	.app {
 		height: 100dvh;
-		display: grid;
-		grid-template-columns: 30rem minmax(0, 1fr);
+		display: flex;
+		flex-flow: column nowrap;
+	}
+	.body {
+		display: flex;
+		flex: 1;
+		min-height: 0;
+		position: relative;
 	}
 
 	.content {
-		padding: 2rem 1rem;
+		width: 100%;
+		height: 100%;
+		padding: 0rem 1rem 2rem 1rem;
 		min-height: 0;
 		min-width: 0;
 		display: flex;
-		flex-flow: column nowrap;
+		flex-direction: column;
 		align-items: stretch;
 	}
 	@media (max-width: 600px) {
-		.app {
-			grid-template-columns: 1fr;
-		}
 	}
 </style>

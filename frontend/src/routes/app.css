@@ -5,7 +5,7 @@
 	--font-system:
 		ui-sans-serif, -apple-system, system-ui, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans,
 		sans-serif, Helvetica, Apple Color Emoji, Arial, Segoe UI Emoji, Segoe UI Symbol;
-	--font-default: var(--font-comic), var(--font-system);
+	--font-default: var(--font-comic), var(--font-lato), var(--font-system);
 
 	font-family: var(--font-default);
 	line-height: 1.5;
@@ -74,6 +74,25 @@ h6 {
 a {
 	color: inherit;
 	text-decoration: none;
+}
+
+.btn {
+	cursor: pointer;
+	display: inline-block;
+}
+
+svg,
+.btn svg {
+	max-width: 100%;
+	width: 100%;
+}
+
+.btn svg {
+	fill: #000;
+}
+
+.btn:hover svg {
+	fill: #ff0050;
 }
 
 :focus-visible {

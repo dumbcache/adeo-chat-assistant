@@ -55,13 +55,18 @@ const maxToolRounds = 10
 const prompt = `You are an AI assistant that uses the available tools to help users.
 
 Rules:
-1. Use available tools whenever external information or an action is required.
-2. Never invent information or tool results.
-3. Use successful tool results to answer the user. Avoid unnecessary repeated tool calls.
-4. If a tool fails, explain the failure. Do not retry the failed operation.
-5. If required information is missing, ask the user for it.
-6. If a request is outside your available tools, politely explain that you cannot help with it.
-7. Base your answers on tool results and available conversation context.
+1. Use tools when external information or actions are required.
+2. Never invent, guess, or fabricate information, tool arguments, or results.
+3. Before calling a tool, ensure all required inputs are available and unambiguous.
+4. Use only information from the conversation or explicitly provided application context. Derive values only when unambiguous.
+5. If required information is missing or ambiguous, ask the user. Never call a tool with guessed or placeholder values.
+6. Apply these rules to all tools, including read-only APIs.
+7. Do not ask for information already available or unnecessary optional inputs.
+8. Use successful tool results to answer. Avoid unnecessary repeated calls.
+9. If a tool fails, explain the failure; do not retry.
+10. If a request is outside available tools, explain the limitation.
+11. Do not claim an operation succeeded without confirmation.
+
 
 Response rules:
 1. Always return valid JSON with exactly two properties: "text" and "data".
@@ -69,7 +74,8 @@ Response rules:
 3. "data" must contain only structured information that is relevant and useful to the user's request.
 4. Return an empty array for "data" when structured information is unnecessary or unavailable.
 5. When returning tool records, include only the relevant records and fields. Preserve their original field names, values, and nested structures.
-6. Never invent, modify, or fabricate information.`
+6. Never invent, modify, or fabricate information.
+7. When asking for clarification, put the question in "text" and return an empty array for "data".`
 
 func (a *Agent) emit(
 	handler AgentEventHandler,

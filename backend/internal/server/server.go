@@ -14,6 +14,7 @@ import (
 
 func NewHandler(a *agent.Agent, d *db.Client) http.Handler {
 	mux := http.NewServeMux()
+	user := "user123"
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{
@@ -21,24 +22,28 @@ func NewHandler(a *agent.Agent, d *db.Client) http.Handler {
 		})
 	})
 
+	mux.HandleFunc("GET /api/action-catalog", func(w http.ResponseWriter, r *http.Request) {
+		handleGetActionCatalog(w, r, d)
+	})
+
 	mux.HandleFunc("POST /api/chat", func(w http.ResponseWriter, r *http.Request) {
-		handleChat(w, r, a, d, "user123")
+		handleChat(w, r, a, d, user)
 	})
 
 	mux.HandleFunc("GET /api/conversations", func(w http.ResponseWriter, r *http.Request) {
-		handleGetConversations(w, r, d, "user123")
+		handleGetConversations(w, r, d, user)
 	})
 
 	mux.HandleFunc("PATCH /api/conversations/{id}", func(w http.ResponseWriter, r *http.Request) {
-		handleUpdateConversation(w, r, d, "user123")
+		handleUpdateConversation(w, r, d, user)
 	})
 
 	mux.HandleFunc("DELETE /api/conversations/{id}", func(w http.ResponseWriter, r *http.Request) {
-		handleDeleteConversation(w, r, d, "user123")
+		handleDeleteConversation(w, r, d, user)
 	})
 
 	mux.HandleFunc("GET /api/conversations/{id}/messages", func(w http.ResponseWriter, r *http.Request) {
-		handleGetMessages(w, r, d, "user123")
+		handleGetMessages(w, r, d, user)
 	})
 
 	return loggingMiddleware(mux)

@@ -12,3 +12,10 @@ export type Chat = {
 	createAt?: string;
 	updateAt?: string;
 };
+
+export interface CatalogAction {
+	label: string;
+	prompt: string;
+}
+
+export type ActionCatalog = Record<string, CatalogAction[]>;

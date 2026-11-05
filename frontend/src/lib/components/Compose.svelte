@@ -8,7 +8,6 @@
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 
-	let msg = $state('');
 	let errorMsg = $state<string | undefined>('');
 	let statusMsg = $state<string | undefined>('');
 	let isSending = $state(false);
@@ -38,15 +37,15 @@
 	function onStart(event: ChatEvent) {
 		appStore.addMessage(event.chatId, event.message!);
 		appStore.requestScrollToBottom();
-		msg = '';
+		appStore.activeMsg = '';
 	}
 	function onError(event: ChatEvent) {
-		msg = '';
+		appStore.activeMsg = '';
 		errorMsg = event.error;
 		isSending = false;
 	}
 	async function onComplete() {
-		msg = '';
+		appStore.activeMsg = '';
 		isSending = false;
 
 		await tick();
@@ -64,7 +63,7 @@
 
 	async function onSubmitHandler(e: Event) {
 		e.preventDefault();
-		let m = msg.trim();
+		let m = appStore.activeMsg.trim();
 		// msg = '';
 		errorMsg = '';
 
@@ -129,7 +128,7 @@
 			oninput={resizeTextarea}
 			onkeydown={onKeyDown}
 			disabled={isSending}
-			bind:value={msg}
+			bind:value={appStore.activeMsg}
 			bind:this={textarea}></textarea>
 
 		{#if isSending}

@@ -9,8 +9,7 @@
 <style>
 	.chat {
 		height: 100%;
-		margin: 2rem 0rem;
-		padding: 2rem 0rem;
+		margin-bottom: 4rem;
 		min-height: 0;
 		min-width: 0;
 		display: flex;

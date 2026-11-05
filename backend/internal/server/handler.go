@@ -52,6 +52,23 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 	}
 }
 
+func handleGetActionCatalog(
+	w http.ResponseWriter,
+	r *http.Request,
+	d *db.Client,
+) {
+	catalog, err := d.GetActionCatalog(r.Context())
+	if err != nil {
+		slog.Error("Failed to get action catalog", "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
+			"error": "Failed to retrieve action catalog",
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, catalog)
+}
+
 func handleChat(
 	w http.ResponseWriter,
 	r *http.Request,
